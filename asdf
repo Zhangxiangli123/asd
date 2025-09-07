@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>6个脱氧核苷酸组成的DNA片段序列多样性 - 分步计数原理</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Arial', 'Microsoft YaHei', sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            max-width: 1000px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #2c7fb8;
+        }
+        h1 {
+            color: #2c7fb8;
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+        h2 {
+            color: #2c7fb8;
+            margin: 20px 0 15px;
+        }
+        p {
+            line-height: 1.6;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+        .content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+        }
+        .explanation {
+            flex: 1;
+            min-width: 300px;
+        }
+        .visualization {
+            flex: 1;
+            min-width: 300px;
+        }
+        .dna-container {
+            display: flex;
+            justify-content: center;
+            margin: 30px 0;
+            position: relative;
+        }
+        .dna-strand {
+            display: flex;
+            position: relative;
+            padding: 0 20px;
+        }
+        .base {
+            width: 70px;
+            height: 70px;
+            margin: 0 10px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.8rem;
+            color: white;
+            position: relative;
+            transition: all 0.5s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            z-index: 2;
+        }
+        .base.A { background-color: #FF5252; }
+        .base.T { background-color: #4CAF50; }
+        .base.C { background-color: #2196F3; }
+        .base.G { background-color: #FFC107; color: #333; }
+        .base.unknown { background-color: #9E9E9E; }
+        .connector {
+            position: absolute;
+            height: 4px;
+            background-color: #7E57C2;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 1;
+        }
+        .end-cap {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #7E57C2;
+            top: 50%;
+            transform: translateY(-50%);
+            border-radius: 50%;
+            z-index: 1;
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 50px;
+            background: #2c7fb8;
+            color: white;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        button:hover {
+            background: #1d5f8a;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+        button:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .counter {
+            text-align: center;
+            font-size: 1.8rem;
+            margin: 20px 0;
+            color: #2c7fb8;
+            font-weight: bold;
+        }
+        .formula {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+            font-size: 1.5rem;
+        }
+        .combinations {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 10px;
+        }
+        .combination {
+            padding: 10px;
+            background: #e0f7fa;
+            border-radius: 5px;
+            text-align: center;
+            font-family: monospace;
+            font-size: 1.2rem;
+        }
+        .highlight {
+            background: #fff59d !important;
+            transition: background 0.5s;
+        }
+        .math-principle {
+            background: #e3f2fd;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        .example {
+            background: #ffecb3;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+        .speed-control {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        .speed-control label {
+            font-weight: bold;
+        }
+        .speed-control input {
+            width: 100px;
+        }
+        @media (max-width: 768px) {
+            .content {
+                flex-direction: column;
+            }
+            .visualization, .explanation {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>6个脱氧核苷酸组成DNA片段序列多样性</h1>
+            <p>分步计数原理在生物学中的应用</p>
+        </header>
+        
+        <div class="content">
+            <!-- 演示部分移到最上面 -->
+            <div class="visualization">
+                <h2>DNA序列组合演示</h2>
+                <p>点击"开始演示"按钮，查看由3个碱基组成DNA片段的一条链所有可能组合方式：</p>
+                
+                <div class="dna-container">
+                    <div class="dna-strand">
+                        <div class="base unknown">?</div>
+                        <div class="base unknown">?</div>
+                        <div class="base unknown">?</div>
+                    </div>
+                </div>
+                
+                <div class="counter">
+                    当前组合: <span id="current-combination">尚未开始</span>
+                </div>
+
+                <div class="speed-control">
+                    <label for="speed">演示速度:</label>
+                   <input type="range" id="speed" min="50" max="1000" value="300" step="50">
+                    <span id="speed-value">300ms</span>
+                </div>
+                <div class="controls">
+                    <button id="start-btn">开始演示</button>
+                    <button id="pause-btn" disabled>暂停</button>
+                    <button id="reset-btn">重置</button>
+                </div>
+                
+                <div class="combinations" id="combinations-container">
+                    <!-- 组合将在这里动态生成 -->
+                </div>
+            </div>
+            
+            <div class="explanation">
+                <div class="math-principle">
+                    <h2>分步计数原理</h2>
+                    <p>如果一个过程可以分成多个连续的步骤，完成第一步有m种方法，完成第二步有n种方法，那么完成整个过程有m×n种方法。</p>
+                    <div class="formula">总组合数 = 4 × 4 × 4 = 4<sup>3</sup> = 64</div>
+                </div>
+                
+                <div class="example">
+                    <h2>在DNA中的应用</h2>
+                    <p>DNA由4种碱基组成：</p>
+                    <ul>
+                        <li><strong>A</strong> - 腺嘌呤 (Adenine)</li>
+                        <li><strong>T</strong> - 胸腺嘧啶 (Thymine)</li>
+                        <li><strong>C</strong> - 胞嘧啶 (Cytosine)</li>
+                        <li><strong>G</strong> - 鸟嘌呤 (Guanine)</li>
+                    </ul>
+                    <p>每个位置有4种可能的选择，3个碱基组成的DNA一条链片段共有4<sup>3</sup> = 64种不同的组合方式。一条链确定了碱基序列，根据碱基互补配对原则，另一条链只有一种与其对应。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const bases = ['A', 'T', 'C', 'G'];
+            const baseElements = document.querySelectorAll('.base');
+            const currentCombinationElement = document.getElementById('current-combination');
+            const combinationsContainer = document.getElementById('combinations-container');
+            const startBtn = document.getElementById('start-btn');
+            const pauseBtn = document.getElementById('pause-btn');
+            const resetBtn = document.getElementById('reset-btn');
+            const speedSlider = document.getElementById('speed');
+            const speedValue = document.getElementById('speed-value');
+            const dnaStrand = document.querySelector('.dna-strand');
+            
+            let animationId = null;
+            let currentPosition = 0;
+            let currentCombination = Array(3).fill(null);
+            let generatedCombinations = new Set(); // 使用Set来确保不重复
+            let speed = 300; // 毫秒
+            
+            // 创建连接线和端点
+            function createConnectors() {
+                const dnaContainer = document.querySelector('.dna-container');
+                
+                // 清除现有的连接线和端点
+                document.querySelectorAll('.connector, .end-cap').forEach(el => el.remove());
+                
+                // 添加左端点
+                const leftEndCap = document.createElement('div');
+                leftEndCap.className = 'end-cap';
+                leftEndCap.style.left = '0';
+                dnaContainer.appendChild(leftEndCap);
+                
+                // 添加右端点
+                const rightEndCap = document.createElement('div');
+                rightEndCap.className = 'end-cap';
+                rightEndCap.style.right = '0';
+                dnaContainer.appendChild(rightEndCap);
+                
+                // 添加连接线
+                for (let i = 0; i < baseElements.length - 1; i++) {
+                    const connector = document.createElement('div');
+                    connector.className = 'connector';
+                    
+                    const leftBase = baseElements[i];
+                    const rightBase = baseElements[i + 1];
+                    
+                    const leftRect = leftBase.getBoundingClientRect();
+                    const rightRect = rightBase.getBoundingClientRect();
+                    const containerRect = dnaContainer.getBoundingClientRect();
+                    
+                    const leftCenter = leftRect.left + leftRect.width / 2 - containerRect.left;
+                    const rightCenter = rightRect.left + rightRect.width / 2 - containerRect.left;
+                    
+                    connector.style.left = leftCenter + 'px';
+                    connector.style.width = (rightCenter - leftCenter) + 'px';
+                    
+                    dnaContainer.appendChild(connector);
+                }
+                
+                // 添加左侧到第一个碱基的连接线
+                if (baseElements.length > 0) {
+                    const firstConnector = document.createElement('div');
+                    firstConnector.className = 'connector';
+                    
+                    const firstBase = baseElements[0];
+                    const firstBaseRect = firstBase.getBoundingClientRect();
+                    const containerRect = dnaContainer.getBoundingClientRect();
+                    
+                    const firstBaseCenter = firstBaseRect.left + firstBaseRect.width / 2 - containerRect.left;
+                    
+                    firstConnector.style.left = '10px'; // 左端点位置
+                    firstConnector.style.width = (firstBaseCenter - 10) + 'px';
+                    
+                    dnaContainer.appendChild(firstConnector);
+                }
+                
+                // 添加最后一个碱基到右侧的连接线
+                if (baseElements.length > 0) {
+                    const lastConnector = document.createElement('div');
+                    lastConnector.className = 'connector';
+                    
+                    const lastBase = baseElements[baseElements.length - 1];
+                    const lastBaseRect = lastBase.getBoundingClientRect();
+                    const containerRect = dnaContainer.getBoundingClientRect();
+                    
+                    const lastBaseCenter = lastBaseRect.left + lastBaseRect.width / 2 - containerRect.left;
+                    const containerWidth = containerRect.width;
+                    
+                    lastConnector.style.left = lastBaseCenter + 'px';
+                    lastConnector.style.width = (containerWidth - lastBaseCenter - 10) + 'px';
+                    
+                    dnaContainer.appendChild(lastConnector);
+                }
+            }
+            
+            // 更新速度显示
+            speedSlider.addEventListener('input', function() {
+                speed = parseInt(this.value);
+                speedValue.textContent = speed + 'ms';
+            });
+            
+            // 生成不重复的随机组合
+            function generateUniqueCombination() {
+                let combination;
+                let attempts = 0;
+                const maxAttempts = 100; // 防止无限循环
+                
+                do {
+                    combination = [];
+                    for (let j = 0; j < 3; j++) {
+                        combination.push(bases[Math.floor(Math.random() * 4)]);
+                    }
+                    attempts++;
+                    
+                    // 如果尝试次数过多，可能是所有组合都已生成
+                    if (attempts >= maxAttempts) {
+                        return null;
+                    }
+                } while (generatedCombinations.has(combination.join('')));
+                
+                generatedCombinations.add(combination.join(''));
+                return combination;
+            }
+            
+            // 更新DNA链显示
+            function updateDNADisplay() {
+                baseElements.forEach((baseElement, index) => {
+                    if (currentCombination[index]) {
+                        baseElement.textContent = currentCombination[index];
+                        baseElement.className = `base ${currentCombination[index]}`;
+                    } else {
+                        baseElement.textContent = '?';
+                        baseElement.className = 'base unknown';
+                    }
+                });
+            }
+            
+            // 添加组合到显示区域
+            function addCombinationToDisplay(combination) {
+                const div = document.createElement('div');
+                div.className = 'combination';
+                div.textContent = combination;
+                combinationsContainer.appendChild(div);
+                
+                // 高亮显示最新添加的组合
+                div.classList.add('highlight');
+                setTimeout(() => {
+                    div.classList.remove('highlight');
+                }, 1000);
+                
+                // 滚动到底部
+                combinationsContainer.scrollTop = combinationsContainer.scrollHeight;
+            }
+            
+            // 动画函数
+            function animate() {
+                if (currentPosition >= 3) {
+                    // 完成一个组合
+                    const combinationStr = currentCombination.join('');
+                    currentCombinationElement.textContent = combinationStr;
+                    addCombinationToDisplay(combinationStr);
+                    
+                    // 重置，开始下一个组合
+                    currentPosition = 0;
+                    
+                    // 生成新的不重复组合
+                    const newCombination = generateUniqueCombination();
+                    
+                    // 如果没有更多不重复的组合，暂停演示
+                    if (!newCombination) {
+                        pauseAnimation();
+                        alert("已生成所有可能的组合！");
+                        return;
+                    }
+                    
+                    currentCombination = newCombination;
+                    
+                    // 如果已经显示了足够多的组合，暂停演示
+                    if (combinationsContainer.children.length >= 64) {
+                        pauseAnimation();
+                        return;
+                    }
+                }
+                
+                // 更新显示
+                updateDNADisplay();
+                
+                // 移动到下一个位置
+                currentPosition++;
+                
+                // 继续动画
+                animationId = setTimeout(animate, speed);
+            }
+            
+            // 开始动画
+            function startAnimation() {
+                startBtn.disabled = true;
+                pauseBtn.disabled = false;
+                resetBtn.disabled = false;
+                
+                // 如果是第一次开始，生成初始组合
+                if (generatedCombinations.size === 0) {
+                    currentCombination = generateUniqueCombination();
+                    updateDNADisplay();
+                }
+                
+                animationId = setTimeout(animate, speed);
+            }
+            
+            // 暂停动画
+            function pauseAnimation() {
+                clearTimeout(animationId);
+                animationId = null;
+                startBtn.disabled = false;
+                pauseBtn.disabled = true;
+            }
+            
+            // 重置动画
+            function resetAnimation() {
+                pauseAnimation();
+                currentPosition = 0;
+                generatedCombinations.clear();
+                currentCombination = Array(3).fill(null);
+                currentCombinationElement.textContent = "尚未开始";
+                combinationsContainer.innerHTML = '';
+                updateDNADisplay();
+                startBtn.disabled = false;
+                pauseBtn.disabled = true;
+                
+                // 重新创建连接线
+                createConnectors();
+            }
+            
+            // 事件监听
+            startBtn.addEventListener('click', startAnimation);
+            pauseBtn.addEventListener('click', pauseAnimation);
+            resetBtn.addEventListener('click', resetAnimation);
+            
+            // 初始化
+            updateDNADisplay();
+            
+            // 初始创建连接线
+            createConnectors();
+            
+            // 窗口大小变化时重新创建连接线
+            window.addEventListener('resize', createConnectors);
+        });
+    </script>
+</body>
+</html>
